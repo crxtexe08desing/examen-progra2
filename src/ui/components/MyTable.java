@@ -1,3 +1,4 @@
+// Ref: P2-7B-ORION
 package ui.components;
 
 import java.awt.Color;
@@ -14,6 +15,9 @@ import javax.swing.table.JTableHeader;
 import ui.themes.Theme;
 
 public class MyTable extends JTable {
+    // La nota se guarda en la segunda columna (indice 1): { materia, nota }
+    private static final int GRADE_COLUMN = 1;
+
     private Theme theme;
     private DefaultTableModel model;
 
@@ -68,6 +72,54 @@ public class MyTable extends JTable {
 
     public void addRow(Object[] row) {
         model.addRow(row);
+    }
+
+    /**
+     * Elimina la fila seleccionada de la tabla.
+     *
+     * @return true si elimino una fila; false si no habia ninguna seleccionada.
+     */
+    public boolean removeSelectedRow() {
+        int selectedRow = getSelectedRow();
+        if (selectedRow < 0) {
+            return false;
+        }
+        // Convierte el indice de la vista al del modelo (seguro aunque haya orden/filtro).
+        model.removeRow(convertRowIndexToModel(selectedRow));
+        return true;
+    }
+
+    /**
+     * Calcula el promedio de la columna de notas.
+     * Con la tabla vacia devuelve 0.0 (sin dividir entre cero); quien lo muestre
+     * debe revisar getRowCount() == 0 para mostrar "No hay notas".
+     */
+    public double getAverage() {
+        int sum = 0;
+        int counted = 0;
+        for (int row = 0; row < model.getRowCount(); row++) {
+            Integer grade = toGrade(model.getValueAt(row, GRADE_COLUMN));
+            if (grade != null) {
+                sum += grade;
+                counted++;
+            }
+        }
+        return counted == 0 ? 0.0 : (double) sum / counted;
+    }
+
+    /** Convierte el valor de una celda a nota entera; devuelve null si no es valido. */
+    private Integer toGrade(Object value) {
+        if (value instanceof Number) {
+            return ((Number) value).intValue();
+        }
+        if (value != null) {
+            try {
+                return Integer.parseInt(value.toString().trim());
+            } catch (NumberFormatException ignored) {
+                // dato no numerico: no cuenta para el promedio
+            }
+        }
+        return null;
     }
 
     public JScrollPane inScrollPane() {
